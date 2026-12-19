@@ -1,0 +1,27 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: codeverse-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # Optional self-hosted Piston sandbox for isolated code execution
+  # See https://github.com/engineer-man/piston for installing language runtimes
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    container_name: codeverse-piston
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "2000:2000"
+    volumes:
+      - piston_data:/piston/packages
+    tmpfs:
+      - /tmp:exec,nosuid,nodev,size=128m
+
+volumes:
+  mongo_data:
+  piston_data:
