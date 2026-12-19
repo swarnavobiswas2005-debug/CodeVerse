@@ -48,7 +48,7 @@ export const config = {
     cpuLimit: process.env.EXECUTION_CPU_LIMIT?.trim() || '0.5',
     pistonApiUrl: process.env.PISTON_API_URL?.trim().replace(/\/+$/, '') || '',
     pistonApiKey: process.env.PISTON_API_KEY?.trim() || '',
-    judge0ApiUrl: process.env.JUDGE0_API_URL?.trim().replace(/\/+$/, '') || '',
+    judge0ApiUrl: process.env.JUDGE0_API_URL?.trim().replace(/\/+$/, '') || 'https://ce.judge0.com',
     judge0ApiKey: process.env.JUDGE0_API_KEY?.trim() || '',
     judge0ApiHost: process.env.JUDGE0_API_HOST?.trim() || '',
   },

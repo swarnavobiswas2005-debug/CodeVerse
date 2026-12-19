@@ -51,16 +51,16 @@ export const LANGUAGES: Record<
   LanguageId,
   { id: LanguageId; name: string; extension: string; defaultFileName: string; isCompiled: boolean; pistonLanguage: string; judge0Id: number; idioms: string }
 > = {
-  java: { id: 'java', name: 'Java', extension: '.java', defaultFileName: 'Main.java', isCompiled: true, pistonLanguage: 'java', judge0Id: 62, idioms: 'Use public class Main with static void main(String[] args).' },
-  python: { id: 'python', name: 'Python', extension: '.py', defaultFileName: 'main.py', isCompiled: false, pistonLanguage: 'python', judge0Id: 71, idioms: 'Use PEP 8 snake_case, f-strings, and clean idiomatic Python.' },
-  c: { id: 'c', name: 'C', extension: '.c', defaultFileName: 'main.c', isCompiled: true, pistonLanguage: 'c', judge0Id: 50, idioms: 'Use standard C17 headers and return 0 from main.' },
-  cpp: { id: 'cpp', name: 'C++', extension: '.cpp', defaultFileName: 'main.cpp', isCompiled: true, pistonLanguage: 'cpp', judge0Id: 54, idioms: 'Use modern C++20 STL containers and std::cout.' },
-  javascript: { id: 'javascript', name: 'JavaScript', extension: '.js', defaultFileName: 'main.js', isCompiled: false, pistonLanguage: 'javascript', judge0Id: 63, idioms: 'Use ES2022 const/let and console.log.' },
-  typescript: { id: 'typescript', name: 'TypeScript', extension: '.ts', defaultFileName: 'main.ts', isCompiled: true, pistonLanguage: 'typescript', judge0Id: 74, idioms: 'Use strict explicit types and ES2022 syntax.' },
+  java: { id: 'java', name: 'Java', extension: '.java', defaultFileName: 'Main.java', isCompiled: true, pistonLanguage: 'java', judge0Id: 91, idioms: 'Use public class Main with static void main(String[] args).' },
+  python: { id: 'python', name: 'Python', extension: '.py', defaultFileName: 'main.py', isCompiled: false, pistonLanguage: 'python', judge0Id: 100, idioms: 'Use PEP 8 snake_case, f-strings, and clean idiomatic Python.' },
+  c: { id: 'c', name: 'C', extension: '.c', defaultFileName: 'main.c', isCompiled: true, pistonLanguage: 'c', judge0Id: 103, idioms: 'Use standard C17 headers and return 0 from main.' },
+  cpp: { id: 'cpp', name: 'C++', extension: '.cpp', defaultFileName: 'main.cpp', isCompiled: true, pistonLanguage: 'cpp', judge0Id: 105, idioms: 'Use modern C++20 STL containers and std::cout.' },
+  javascript: { id: 'javascript', name: 'JavaScript', extension: '.js', defaultFileName: 'main.js', isCompiled: false, pistonLanguage: 'javascript', judge0Id: 102, idioms: 'Use ES2022 const/let and console.log.' },
+  typescript: { id: 'typescript', name: 'TypeScript', extension: '.ts', defaultFileName: 'main.ts', isCompiled: true, pistonLanguage: 'typescript', judge0Id: 101, idioms: 'Use strict explicit types and ES2022 syntax.' },
   csharp: { id: 'csharp', name: 'C#', extension: '.cs', defaultFileName: 'Program.cs', isCompiled: true, pistonLanguage: 'csharp', judge0Id: 51, idioms: 'Use class Program with static void Main and Console.WriteLine.' },
-  php: { id: 'php', name: 'PHP', extension: '.php', defaultFileName: 'main.php', isCompiled: false, pistonLanguage: 'php', judge0Id: 68, idioms: 'Start with <?php and declare(strict_types=1);.' },
-  go: { id: 'go', name: 'Go', extension: '.go', defaultFileName: 'main.go', isCompiled: true, pistonLanguage: 'go', judge0Id: 60, idioms: 'Use package main, fmt package, and short declarations.' },
-  rust: { id: 'rust', name: 'Rust', extension: '.rs', defaultFileName: 'main.rs', isCompiled: true, pistonLanguage: 'rust', judge0Id: 73, idioms: 'Use fn main(), snake_case, iterators, and println!.' },
+  php: { id: 'php', name: 'PHP', extension: '.php', defaultFileName: 'main.php', isCompiled: false, pistonLanguage: 'php', judge0Id: 98, idioms: 'Start with <?php and declare(strict_types=1);.' },
+  go: { id: 'go', name: 'Go', extension: '.go', defaultFileName: 'main.go', isCompiled: true, pistonLanguage: 'go', judge0Id: 107, idioms: 'Use package main, fmt package, and short declarations.' },
+  rust: { id: 'rust', name: 'Rust', extension: '.rs', defaultFileName: 'main.rs', isCompiled: true, pistonLanguage: 'rust', judge0Id: 108, idioms: 'Use fn main(), snake_case, iterators, and println!.' },
 };
 
 export const LANGUAGE_LIST = Object.values(LANGUAGES);
@@ -95,13 +95,15 @@ export function resolveAIProvider(): { provider: 'gemini' | 'openai' | 'anthropi
   return { provider: 'none', model: '' };
 }
 
+const DEFAULT_JUDGE0_URL = 'https://ce.judge0.com';
+
 export function resolveExecutionBackend(): { backend: 'piston' | 'judge0' | 'unavailable'; reason: string | null } {
+  const mode = (process.env.EXECUTION_MODE || 'auto').toLowerCase();
+  if (mode === 'disabled') {
+    return { backend: 'unavailable', reason: 'Execution is disabled by configuration.' };
+  }
   if (process.env.PISTON_API_URL?.trim()) return { backend: 'piston', reason: null };
-  if (process.env.JUDGE0_API_URL?.trim()) return { backend: 'judge0', reason: null };
-  return {
-    backend: 'unavailable',
-    reason: 'No isolated sandbox URL is configured (set PISTON_API_URL or JUDGE0_API_URL in Vercel env vars). CodeVerse never runs untrusted code on the server host.',
-  };
+  return { backend: 'judge0', reason: null };
 }
 
 const SIGNATURES: Record<LanguageId, Array<{ p: RegExp; w: number; l: string }>> = {
@@ -518,18 +520,66 @@ export async function runInSandbox(code: string, language: LanguageId, stdin: st
     const ok = data.run?.code === 0;
     return { success: ok, status: ok ? 'ok' : 'runtime_error', backend: 'piston', stdout: data.run?.stdout || '', stderr: data.run?.stderr || '', exitCode: data.run?.code ?? null, executionTimeMs: Date.now() - start };
   }
-  const base = (process.env.JUDGE0_API_URL || '').replace(/\/+$/, '');
+  const base = (process.env.JUDGE0_API_URL || DEFAULT_JUDGE0_URL).replace(/\/+$/, '');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (process.env.JUDGE0_API_KEY) headers['X-RapidAPI-Key'] = process.env.JUDGE0_API_KEY;
   if (process.env.JUDGE0_API_HOST) headers['X-RapidAPI-Host'] = process.env.JUDGE0_API_HOST;
-  const res = await fetch(`${base}/submissions?base64_encoded=false&wait=true`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ source_code: code, language_id: lang.judge0Id, stdin }),
-  });
-  const data = (await res.json()) as { stdout?: string; stderr?: string; compile_output?: string; status?: { id: number } };
-  const ok = data.status?.id === 3;
-  return { success: ok, status: ok ? 'ok' : data.status?.id === 6 ? 'compile_error' : 'runtime_error', backend: 'judge0', stdout: data.stdout || '', stderr: data.stderr || data.compile_output || '', exitCode: ok ? 0 : 1, executionTimeMs: Date.now() - start };
+  try {
+    const res = await fetch(`${base}/submissions?base64_encoded=false&wait=true`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        source_code: code,
+        language_id: lang.judge0Id,
+        stdin,
+        cpu_time_limit: 5,
+        memory_limit: 128000,
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      return {
+        success: false,
+        status: 'error',
+        backend: 'judge0',
+        stdout: '',
+        stderr: `Judge0 sandbox error (${res.status}): ${errText.slice(0, 200)}`,
+        exitCode: null,
+        executionTimeMs: Date.now() - start,
+      };
+    }
+    const data = (await res.json()) as {
+      stdout?: string | null;
+      stderr?: string | null;
+      compile_output?: string | null;
+      time?: string | null;
+      status?: { id: number; description?: string };
+    };
+    const statusId = data.status?.id ?? 0;
+    const ok = statusId === 3;
+    const isCompile = statusId === 6;
+    const isTimeout = statusId === 5;
+    return {
+      success: ok,
+      status: ok ? 'ok' : isCompile ? 'compile_error' : isTimeout ? 'timeout' : 'runtime_error',
+      backend: 'judge0',
+      stdout: data.stdout || '',
+      stderr: data.stderr || data.compile_output || (!ok ? data.status?.description || '' : ''),
+      compileOutput: data.compile_output || undefined,
+      exitCode: ok ? 0 : 1,
+      executionTimeMs: data.time ? Math.round(Number(data.time) * 1000) : Date.now() - start,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      status: 'error',
+      backend: 'judge0',
+      stdout: '',
+      stderr: err instanceof Error ? err.message : 'Failed to reach Judge0 sandbox.',
+      exitCode: null,
+      executionTimeMs: Date.now() - start,
+    };
+  }
 }
 
 export function compareOutputs(sourceOutput: string, targetOutput: string, sourceOk: boolean, targetOk: boolean) {
