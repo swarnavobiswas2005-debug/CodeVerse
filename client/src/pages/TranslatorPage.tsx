@@ -102,6 +102,7 @@ export const TranslatorPage: React.FC = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [loadingQuip, setLoadingQuip] = useState('');
+  const [statusJoke, setStatusJoke] = useState(() => pickRandomJoke());
   const [running, setRunning] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -1093,7 +1094,7 @@ export const TranslatorPage: React.FC = () => {
 
       {/* 24px IDE Status Bar */}
       <footer className="h-6 border-t border-[#E2E2E2] dark:border-[#303030] bg-[#FAFAFA] dark:bg-[#111111] px-3 flex items-center justify-between gap-4 font-mono text-[10px] text-[#666666] dark:text-[#8A8A8A] shrink-0 overflow-hidden">
-        <div className="flex items-center gap-3 truncate">
+        <div className="flex items-center gap-3 shrink-0">
           <span>
             <span className="text-[#141414] dark:text-[#F5F5F5]">
               {LANGUAGE_MAP[effectiveSourceLang]?.defaultFileName}
@@ -1106,6 +1107,16 @@ export const TranslatorPage: React.FC = () => {
           <span className="hidden sm:inline">mode: {mode}</span>
           {translation?.isDemo && <span className="text-[#D8A35D]">DEMO REF</span>}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setStatusJoke((prev) => pickRandomJoke(prev))}
+          title="Click for another dev joke"
+          className="hidden xl:flex items-center gap-1.5 min-w-0 max-w-[520px] truncate text-[#777777] dark:text-[#787878] hover:text-[#141414] dark:hover:text-[#F5F5F5] transition-colors"
+        >
+          <span className="text-[#FF7849] shrink-0">//</span>
+          <span className="truncate">{statusJoke}</span>
+        </button>
 
         <div className="flex items-center gap-3 shrink-0">
           {health && (
