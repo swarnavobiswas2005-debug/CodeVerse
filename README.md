@@ -2,6 +2,8 @@
 
 > **Write Once. Understand Everywhere.**
 
+![CodeVerse System Architecture — Translation Pipeline](client/public/how-it-works.jpg)
+
 CodeVerse is a full-stack, behavior-preserving code translator built with **React, TypeScript, Vite, Tailwind CSS, Monaco Editor, Express, and MongoDB**. It analyzes source code structure, generates an intermediate representation and interactive flowchart, translates via a pluggable LLM provider, validates the target output, and compares runtime results inside isolated execution sandboxes.
 
 ---

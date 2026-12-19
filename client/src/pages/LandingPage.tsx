@@ -696,6 +696,25 @@ export const LandingPage: React.FC = () => {
                 );
               })}
             </div>
+            {/* Field Architecture Diagram */}
+            <motion.figure
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, ease: EASE }}
+              className="mt-6 rounded-[6px] border border-[#DCDCDC] dark:border-[#303030] bg-[#111111] overflow-hidden"
+            >
+              <img
+                src="/how-it-works.jpg"
+                alt="CodeVerse translation pipeline architecture: 01 Input and Detect, 02 AST and IR Engine, 03 AI Translate, and 04 Sandbox and Export"
+                className="w-full h-auto block"
+                loading="lazy"
+              />
+              <figcaption className="px-4 py-2 border-t border-[#262626] bg-[#141414] flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] text-[#8E8E8E]">
+                <span>fig 01 — end-to-end field execution pipeline</span>
+                <span className="text-[#FF7849]">detect → parse → translate → verify & export</span>
+              </figcaption>
+            </motion.figure>
           </div>
         </section>
 
