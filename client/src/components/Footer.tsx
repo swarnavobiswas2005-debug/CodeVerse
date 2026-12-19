@@ -10,7 +10,7 @@ export const Footer: React.FC = () => {
           <Logo size="sm" />
           <span className="hidden sm:inline text-[#303030]">/</span>
           <span className="text-[12px] text-[#666666] dark:text-[#929292]">
-            Behavior-preserving translation · Isolated sandbox execution
+            Cross-language translator · sandboxed execution
           </span>
         </div>
 

@@ -46,7 +46,7 @@ export const AuthPage: React.FC = () => {
               {mode === 'login' ? 'Sign in to your workspace' : 'Create a developer account'}
             </h1>
             <p className="text-[12.5px] text-[#666666] dark:text-[#929292]">
-              Save translations, filter history, and reopen projects anytime.
+              Optional. Only needed if you want to save and search past translations.
             </p>
           </div>
 

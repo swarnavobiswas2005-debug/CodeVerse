@@ -113,59 +113,59 @@ const PREVIEW_EXAMPLES = [
 const CAPABILITIES = [
   {
     index: '01',
-    title: 'AST & Structural Analysis',
-    desc: 'Parses JavaScript and TypeScript via the real TypeScript compiler AST and uses structural analyzers across Java, Python, C, C++, C#, PHP, Go, and Rust.',
+    title: 'Static analysis first',
+    desc: 'JS and TS go through the real TypeScript compiler AST. The other eight languages use a structural analyzer to pull out functions, loops, branches, imports, and I/O before calling the model.',
   },
   {
     index: '02',
-    title: 'Three Translation Modes',
-    desc: 'Switch between Logic Preservation for strict algorithmic parity, Native Translation for idiomatic conventions, and Optimized output.',
+    title: 'Three output modes',
+    desc: 'Logic keeps the original algorithm close to the source. Native rewrites it the way people write that language. Optimized trims allocations or redundant passes without changing stdout.',
   },
   {
     index: '03',
-    title: 'Isolated Sandbox Execution',
-    desc: 'Never executes user code on the host server. Runs inside ephemeral Docker containers (--network=none, memory/CPU caps) or Piston/Judge0 services.',
+    title: 'No host execution',
+    desc: 'Submitted code never touches the Express process. Runs go into ephemeral Docker containers (--network=none, memory/CPU/PID limits) or an external Piston/Judge0 instance.',
   },
   {
     index: '04',
-    title: 'Intelligent Output Diffing',
-    desc: 'Feeds identical multi-case stdin inputs into both programs and flags exact matches, whitespace-only differences, or behavioral mismatches.',
+    title: 'Real stdout diffing',
+    desc: 'Pass the same stdin test cases into both binaries. The comparator flags exact matches, CRLF/whitespace-only diffs, float tolerance, JSON equality, or real behavioral drift.',
   },
   {
     index: '05',
-    title: 'Execution Flow Inspector',
-    desc: 'Steps through functions, conditionals, loops, and variable assignments in a synchronized graph linked directly to source line numbers.',
+    title: 'Step-through control flow',
+    desc: 'Click any node in the flow graph (functions, branches, loops, I/O) to jump straight to that line inside the source Monaco editor.',
   },
   {
     index: '06',
-    title: 'Direct File & ZIP Export',
-    desc: 'Download converted source files with auto-detected extensions (.py, .java, .cpp, .rs, etc.), editable filenames, or a full ZIP archive.',
+    title: 'Export real files',
+    desc: 'Edit filenames before saving with auto-locked extensions (.py, .java, .cpp, .rs, etc.). Download the target file, the source file, both separately, or a single UTF-8 .zip.',
   },
 ];
 
 const PIPELINE = [
-  { step: '01', name: 'Detect', detail: 'Weighted language detection with confidence signals' },
-  { step: '02', name: 'Analyze & IR', detail: 'AST parse, control flow, I/O behavior, and IR generation' },
-  { step: '03', name: 'Translate', detail: 'Pluggable LLM provider + structural validation checks' },
-  { step: '04', name: 'Verify', detail: 'Dual sandbox execution and output equivalence diff' },
+  { step: '01', name: 'Detect', detail: 'Weighted token/signature scoring picks the source language and shows match confidence.' },
+  { step: '02', name: 'Parse & IR', detail: 'Extracts functions, vars, branches, loops, I/O, warnings, and a flat IR trace.' },
+  { step: '03', name: 'Translate', detail: 'Sends source + IR to your configured LLM, strips fences, runs syntax/brace checks.' },
+  { step: '04', name: 'Run & Diff', detail: 'Executes source and target side by side in a sandbox and checks if stdout matches.' },
 ];
 
 const FAQS = [
   {
-    q: 'How is this different from regex-based syntax converters?',
-    a: 'Regex converters swap keywords line by line and break whenever idioms differ. CodeVerse builds an analysis summary and intermediate representation first, then generates idiomatic executable code while preserving runtime behavior.',
+    q: 'Why not just regex-replace syntax?',
+    a: 'Line-by-line regex breaks as soon as scoping, types, collections, or I/O differ (Java Scanner vs Python input(), Go slices vs TS arrays). CodeVerse parses structure and builds an IR summary first so the translation targets behavior, not tokens.',
   },
   {
-    q: 'How is user-submitted code executed safely?',
-    a: 'CodeVerse never runs untrusted code directly inside the Node.js process. Execution requires either Docker (--network=none, memory/CPU/PID caps, read-only rootfs, hard timeout) or an external Piston/Judge0 sandbox. If unavailable, execution refuses to run.',
+    q: 'How does it avoid executing malicious code?',
+    a: 'It refuses to run untrusted code on the main server. Execution only happens inside Docker (--network=none, read-only rootfs, CPU/RAM/PID caps, timeout) or a configured Piston/Judge0 API. No sandbox configured means execution returns unavailable.',
   },
   {
-    q: 'What happens if no AI API key is configured?',
-    a: 'CodeVerse surfaces a clear 503 configuration error instead of returning fake translations. An explicit Demo Mode toggle lets you inspect pre-authored reference translations, live AST analysis, and interactive flowcharts.',
+    q: 'What if no LLM API key is set?',
+    a: 'You get an honest 503 error instead of fake output. Demo Mode is opt-in and clearly tagged; it serves built-in reference samples while static analysis and flowcharting still run live on whatever you paste.',
   },
   {
-    q: 'When does a translation show as Verified?',
-    a: 'Only after both the source program and translated program execute cleanly in an isolated sandbox and produce equivalent outputs across your test cases.',
+    q: 'When does a translation get marked Verified?',
+    a: 'Only after both source and translated programs compile/run cleanly inside a sandbox and return matching stdout across your stdin cases. Never before.',
   },
 ];
 
@@ -297,8 +297,8 @@ export const LandingPage: React.FC = () => {
               transition={{ duration: 0.5, delay: 0.1, ease: EASE }}
               className="space-y-5 lg:pb-1"
             >
-              <p className="text-[14px] leading-relaxed text-[#555555] dark:text-[#929292]">
-                Translate programs across 10 languages with AST analysis, interactive flow visualization, direct file export, and isolated sandbox verification.
+              <p className="text-[13.5px] leading-relaxed text-[#555555] dark:text-[#929292]">
+                Paste code in one language, get working code in another. Inspect the AST and IR, diff stdout across both runtimes, and download the file directly.
               </p>
               <div className="flex flex-wrap items-center gap-2.5">
                 <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}>
@@ -586,11 +586,11 @@ export const LandingPage: React.FC = () => {
                 <ScrambleText text="capabilities" />
               </span>
               <h2 className="text-2xl font-semibold tracking-[-0.025em]">
-                Engineered for correctness over guesswork.
+                What it actually does
               </h2>
             </div>
             <p className="text-[13px] text-[#666666] dark:text-[#929292] max-w-sm">
-              Every stage of translation, analysis, and execution is inspectable inside one focused interface.
+              No black-box wrapper. Every parse, IR line, validation check, and run status shows up in the workspace.
             </p>
           </motion.div>
 
@@ -646,7 +646,7 @@ export const LandingPage: React.FC = () => {
                   <ScrambleText text="pipeline" />
                 </span>
                 <h2 className="text-xl font-semibold tracking-[-0.02em]">
-                  Four stages from source code to verified output.
+                  How a translation runs
                 </h2>
               </div>
               <span className="font-mono text-[11px] text-[#777777] dark:text-[#6E6E6E]">
@@ -766,9 +766,9 @@ export const LandingPage: React.FC = () => {
         <section className="border-t border-[#E2E2E2] dark:border-[#303030] bg-[#F4F4F4]/50 dark:bg-[#161616]">
           <div className="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold tracking-[-0.02em]">Ready to translate your first program?</h2>
+              <h2 className="text-lg font-semibold tracking-[-0.02em]">Try it on real code.</h2>
               <p className="text-[12.5px] text-[#666666] dark:text-[#929292]">
-                No account required to inspect code, run AST analysis, export files, or explore Demo Mode.
+                No login needed to run the editor, analyze code, or export files. Sign in only to keep history.
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">

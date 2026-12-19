@@ -117,7 +117,7 @@ export const ArchitectureSection: React.FC = () => {
               architecture
             </span>
             <h2 className="text-2xl font-semibold tracking-[-0.025em]">
-              Live AST → IR → Verification Inspector
+              AST → IR → stdout check
             </h2>
           </div>
 
