@@ -51,12 +51,20 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     headers,
   });
 
+  const contentType = res.headers.get('content-type') || '';
   const text = await res.text();
   let json: Record<string, unknown> = {};
   if (text) {
     try {
       json = JSON.parse(text) as Record<string, unknown>;
     } catch {
+      if (res.ok && !contentType.includes('application/json')) {
+        throw new ApiError(
+          'Backend API is unreachable at this URL (received HTML instead of JSON). Configure VITE_API_URL to your deployed backend server.',
+          503,
+          'API_UNREACHABLE'
+        );
+      }
       json = { error: text };
     }
   }

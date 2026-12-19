@@ -53,7 +53,7 @@ export const OutputComparisonPanel: React.FC<OutputComparisonPanelProps> = ({
     onChangeTestCases(testCases.filter((tc) => tc.id !== id));
   };
 
-  const sandboxReady = health?.execution.available;
+  const sandboxReady = Boolean(health?.execution?.available);
 
   return (
     <div className="p-3.5 space-y-3 text-[12px]">

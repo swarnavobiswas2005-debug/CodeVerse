@@ -15,14 +15,18 @@ export const TelemetryBar: React.FC = () => {
   useEffect(() => {
     api
       .health()
-      .then((h) =>
+      .then((h) => {
+        if (!h || !h.ai || !h.execution || !h.storage) {
+          setStatus({ ai: 'offline', sandbox: 'offline', storage: 'local' });
+          return;
+        }
         setStatus({
           ai: h.ai.configured ? h.ai.provider : 'demo-ready',
           sandbox: h.execution.backend,
           storage: h.storage.backend,
-        })
-      )
-      .catch(() => setStatus({ ai: 'offline', sandbox: 'offline', storage: 'offline' }));
+        });
+      })
+      .catch(() => setStatus({ ai: 'offline', sandbox: 'offline', storage: 'local' }));
   }, []);
 
   useEffect(() => {

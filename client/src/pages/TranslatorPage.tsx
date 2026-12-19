@@ -133,8 +133,22 @@ export const TranslatorPage: React.FC = () => {
   }, [theme]);
 
   useEffect(() => {
-    api.health().then(setHealth).catch(() => {});
-    api.getSamples().then((res) => setSamples(res.samples)).catch(() => {});
+    api
+      .health()
+      .then((h) => {
+        if (h && h.ai && h.execution && h.storage) {
+          setHealth(h);
+        } else {
+          setHealth(null);
+        }
+      })
+      .catch(() => setHealth(null));
+    api
+      .getSamples()
+      .then((res) => {
+        if (Array.isArray(res?.samples)) setSamples(res.samples);
+      })
+      .catch(() => setSamples([]));
   }, []);
 
   // Reopen saved project from local browser history via ?id=
@@ -162,7 +176,16 @@ export const TranslatorPage: React.FC = () => {
       return;
     }
     const timer = setTimeout(() => {
-      api.detect(sourceCode).then(setDetectedLang).catch(() => {});
+      api
+        .detect(sourceCode)
+        .then((res) => {
+          if (res && res.language && typeof res.confidence === 'number') {
+            setDetectedLang(res);
+          } else {
+            setDetectedLang(null);
+          }
+        })
+        .catch(() => setDetectedLang(null));
     }, 400);
     return () => clearTimeout(timer);
   }, [sourceCode, sourceLang]);
@@ -463,7 +486,7 @@ export const TranslatorPage: React.FC = () => {
         expectedOutput: tc.expectedOutput,
       }))
     );
-    if (!health?.ai.configured) setDemoMode(true);
+    if (!health?.ai?.configured) setDemoMode(true);
     pushToast('info', `Loaded sample: ${sample.title}`);
   };
 
@@ -1077,14 +1100,20 @@ export const TranslatorPage: React.FC = () => {
           {health && (
             <>
               <span className="inline-flex items-center gap-1">
-                <span className={`w-1.5 h-1.5 rounded-full ${health.ai.configured ? 'bg-[#5BB98C]' : 'bg-[#D8A35D]'}`} />
-                ai: {health.ai.configured ? health.ai.provider : 'unconfigured'}
+                <span className={`w-1.5 h-1.5 rounded-full ${health.ai?.configured ? 'bg-[#5BB98C]' : 'bg-[#D8A35D]'}`} />
+                ai: {health.ai?.configured ? health.ai.provider : 'unconfigured'}
               </span>
               <span className="hidden md:inline-flex items-center gap-1">
-                <span className={`w-1.5 h-1.5 rounded-full ${health.execution.available ? 'bg-[#5BB98C]' : 'bg-[#D8A35D]'}`} />
-                sandbox: {health.execution.backend}
+                <span className={`w-1.5 h-1.5 rounded-full ${health.execution?.available ? 'bg-[#5BB98C]' : 'bg-[#D8A35D]'}`} />
+                sandbox: {health.execution?.backend ?? 'unavailable'}
               </span>
             </>
+          )}
+          {!health && (
+            <span className="inline-flex items-center gap-1 text-[#D8A35D]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D8A35D]" />
+              api: offline
+            </span>
           )}
           <span className="hidden lg:inline">Ctrl+Enter translate</span>
         </div>
