@@ -1,7 +1,7 @@
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import cors from 'cors';
-import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import * as helmetPkg from 'helmet';
+import * as rateLimitPkg from 'express-rate-limit';
 import { config, resolveActiveAIProvider } from './config.js';
 import { repository } from './storage/repository.js';
 import { getActiveExecutionBackend } from './services/executor.js';
@@ -11,6 +11,14 @@ import { translateRouter } from './routes/translate.js';
 import { executeRouter } from './routes/execute.js';
 import { translationsRouter } from './routes/translations.js';
 import { errorHandler } from './middleware/errorHandler.js';
+
+const helmet = ((helmetPkg as unknown as { default?: unknown }).default ?? helmetPkg) as (
+  options?: Record<string, unknown>
+) => RequestHandler;
+
+const rateLimit = ((rateLimitPkg as unknown as { default?: unknown }).default ?? rateLimitPkg) as (
+  options?: Record<string, unknown>
+) => RequestHandler;
 
 async function bootstrap() {
   await repository.init();
