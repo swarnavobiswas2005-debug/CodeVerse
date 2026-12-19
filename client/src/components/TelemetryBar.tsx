@@ -47,9 +47,6 @@ export const TelemetryBar: React.FC = () => {
           <span className="hidden sm:inline">
             ast <span className="text-[#444444] dark:text-[#A8A8A8] ml-1">ts-compiler</span>
           </span>
-          <span className="hidden md:inline">
-            ai <span className="text-[#FF7849]/90 ml-1">{status.ai}</span>
-          </span>
           <span className="hidden lg:inline">
             sandbox <span className="text-[#444444] dark:text-[#A8A8A8] ml-1">{status.sandbox}</span>
           </span>

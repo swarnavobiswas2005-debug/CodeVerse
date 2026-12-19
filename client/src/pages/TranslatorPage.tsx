@@ -31,6 +31,7 @@ import { DownloadModal } from '../components/DownloadModal';
 import { ToastContainer, type ToastMessage } from '../components/Toast';
 import { LANGUAGES, LANGUAGE_MAP, getLanguageByExtension, getLanguageName } from '../data/languages';
 import { downloadCodeFile, suggestFileName } from '../utils/download';
+import { pickRandomJoke } from '../data/devJokes';
 import { useTheme } from '../context/ThemeContext';
 import { api, ApiError } from '../services/api';
 import { getLocalTranslation, saveLocalTranslation } from '../utils/localHistory';
@@ -100,6 +101,7 @@ export const TranslatorPage: React.FC = () => {
 
   const [analyzing, setAnalyzing] = useState(false);
   const [translating, setTranslating] = useState(false);
+  const [loadingQuip, setLoadingQuip] = useState('');
   const [running, setRunning] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -254,6 +256,7 @@ export const TranslatorPage: React.FC = () => {
       return;
     }
     const useDemo = forceDemo ?? demoMode;
+    setLoadingQuip(pickRandomJoke());
     setTranslating(true);
     setErrorBanner(null);
     setCompareResult(null);
@@ -862,9 +865,17 @@ export const TranslatorPage: React.FC = () => {
 
               <div className="flex-1 min-h-0 relative">
                 {translating && (
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] z-20 overflow-hidden bg-[#262626]">
-                    <div className="h-full w-1/3 bg-[#FF7849] animate-cm-scan" />
-                  </div>
+                  <>
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] z-20 overflow-hidden bg-[#262626]">
+                      <div className="h-full w-1/3 bg-[#FF7849] animate-cm-scan" />
+                    </div>
+                    {loadingQuip && (
+                      <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 px-2.5 py-1.5 rounded-[4px] border border-[#303030] bg-[#161616]/95 font-mono text-[10.5px] text-[#929292] truncate">
+                        <span className="text-[#FF7849] mr-1.5">//</span>
+                        {loadingQuip}
+                      </div>
+                    )}
+                  </>
                 )}
                 <MonacoCodeEditor
                   ref={targetEditorRef}
@@ -1098,16 +1109,10 @@ export const TranslatorPage: React.FC = () => {
 
         <div className="flex items-center gap-3 shrink-0">
           {health && (
-            <>
-              <span className="inline-flex items-center gap-1">
-                <span className={`w-1.5 h-1.5 rounded-full ${health.ai?.configured ? 'bg-[#5BB98C]' : 'bg-[#D8A35D]'}`} />
-                ai: {health.ai?.configured ? health.ai.provider : 'unconfigured'}
-              </span>
-              <span className="hidden md:inline-flex items-center gap-1">
-                <span className={`w-1.5 h-1.5 rounded-full ${health.execution?.available ? 'bg-[#5BB98C]' : 'bg-[#D8A35D]'}`} />
-                sandbox: {health.execution?.backend ?? 'unavailable'}
-              </span>
-            </>
+            <span className="hidden md:inline-flex items-center gap-1">
+              <span className={`w-1.5 h-1.5 rounded-full ${health.execution?.available ? 'bg-[#5BB98C]' : 'bg-[#D8A35D]'}`} />
+              sandbox: {health.execution?.backend ?? 'unavailable'}
+            </span>
           )}
           {!health && (
             <span className="inline-flex items-center gap-1 text-[#D8A35D]">

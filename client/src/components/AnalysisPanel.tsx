@@ -6,6 +6,7 @@ import {
   Info,
   Repeat,
 } from 'lucide-react';
+import { pickRandomJoke } from '../data/devJokes';
 import type { CodeAnalysis, TranslateResponse, ValidationResult } from '../types';
 
 interface AnalysisPanelProps {
@@ -23,10 +24,16 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
 }) => {
   if (!analysis) {
     return (
-      <div className="p-6 text-center text-[12px] text-[#666666] dark:text-[#929292] space-y-2">
-        <p className="font-medium text-[#141414] dark:text-[#F5F5F5]">No analysis yet</p>
-        <p className="leading-relaxed">
-          Run <span className="font-mono text-[#FF7849]">Analyze</span> or <span className="font-mono text-[#FF7849]">Translate</span> to inspect program logic, functions, variables, control flow, and IR.
+      <div className="p-6 text-center text-[12px] text-[#666666] dark:text-[#929292] space-y-3">
+        <div className="space-y-1.5">
+          <p className="font-medium text-[#141414] dark:text-[#F5F5F5]">No analysis yet</p>
+          <p className="leading-relaxed">
+            Run <span className="font-mono text-[#FF7849]">Analyze</span> or <span className="font-mono text-[#FF7849]">Translate</span> to inspect program logic, functions, variables, control flow, and IR.
+          </p>
+        </div>
+        <p className="pt-2 border-t border-[#EBEBEB] dark:border-[#242424] font-mono text-[10.5px] leading-relaxed text-[#888888] dark:text-[#666666]">
+          <span className="text-[#FF7849]/80">// </span>
+          {pickRandomJoke()}
         </p>
       </div>
     );
