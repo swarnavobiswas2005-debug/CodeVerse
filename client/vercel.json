@@ -3,9 +3,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/translate", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/history", "destination": "/index.html" },
+    { "source": "/auth", "destination": "/index.html" },
+    { "source": "/profile", "destination": "/index.html" }
   ]
 }
