@@ -21,9 +21,6 @@ export const Footer: React.FC = () => {
           <Link to="/dashboard" className="hover:text-[#141414] dark:hover:text-[#F5F5F5] transition-colors">
             History
           </Link>
-          <Link to="/auth" className="hover:text-[#141414] dark:hover:text-[#F5F5F5] transition-colors">
-            Account
-          </Link>
           <span className="hidden sm:inline text-[#E2E2E2] dark:text-[#303030]">|</span>
           <span>
             Made by{' '}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -32,8 +32,8 @@ import { ToastContainer, type ToastMessage } from '../components/Toast';
 import { LANGUAGES, LANGUAGE_MAP, getLanguageByExtension, getLanguageName } from '../data/languages';
 import { downloadCodeFile, suggestFileName } from '../utils/download';
 import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../services/api';
+import { getLocalTranslation, saveLocalTranslation } from '../utils/localHistory';
 import type {
   CodeAnalysis,
   CompareResponse,
@@ -60,9 +60,7 @@ type ConsoleTab = 'compare' | 'pipeline';
 
 export const TranslatorPage: React.FC = () => {
   const { theme } = useTheme();
-  const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
 
   const sourceEditorRef = useRef<MonacoEditorHandle>(null);
   const targetEditorRef = useRef<MonacoEditorHandle>(null);
@@ -139,26 +137,23 @@ export const TranslatorPage: React.FC = () => {
     api.getSamples().then((res) => setSamples(res.samples)).catch(() => {});
   }, []);
 
-  // Reopen saved project via ?id=
+  // Reopen saved project from local browser history via ?id=
   useEffect(() => {
     const id = searchParams.get('id');
-    if (!id || !user) return;
-    api
-      .getTranslation(id)
-      .then((res) => {
-        const t = res.translation;
-        setSourceCode(t.sourceCode);
-        setTranslatedCode(t.translatedCode);
-        setSourceLang(t.sourceLanguage);
-        setTargetLang(t.targetLanguage);
-        setMode(t.mode);
-        setDemoMode(t.isDemo);
-        pushToast('info', `Loaded "${t.title}"`);
-      })
-      .catch((err) => {
-        pushToast('error', err instanceof Error ? err.message : 'Failed to load translation.');
-      });
-  }, [searchParams, user, pushToast]);
+    if (!id) return;
+    const t = getLocalTranslation(id);
+    if (!t) {
+      pushToast('error', 'Saved translation not found in local history.');
+      return;
+    }
+    setSourceCode(t.sourceCode);
+    setTranslatedCode(t.translatedCode);
+    setSourceLang(t.sourceLanguage);
+    setTargetLang(t.targetLanguage);
+    setMode(t.mode);
+    setDemoMode(t.isDemo);
+    pushToast('info', `Loaded "${t.title}"`);
+  }, [searchParams, pushToast]);
 
   // Debounced auto-detection
   useEffect(() => {
@@ -249,12 +244,25 @@ export const TranslatorPage: React.FC = () => {
         targetLanguage: targetLang,
         mode,
         demoMode: useDemo,
-        saveToHistory: Boolean(user),
+        saveToHistory: false,
       });
       setTranslatedCode(res.translatedCode);
       setAnalysis(res.analysis);
       setTranslation(res);
       if (res.detection) setDetectedLang(res.detection);
+      // Save locally in browser history automatically — no account needed
+      saveLocalTranslation({
+        title: `${getLanguageName(res.sourceLanguage)} → ${getLanguageName(res.targetLanguage)} (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`,
+        sourceLanguage: res.sourceLanguage,
+        targetLanguage: res.targetLanguage,
+        sourceCode,
+        translatedCode: res.translatedCode,
+        mode,
+        provider: res.provider,
+        isDemo: res.isDemo,
+        verificationStatus: res.verificationStatus,
+        explanation: res.explanation,
+      });
       if (res.suggestedTests.length > 0) {
         setTestCases(
           res.suggestedTests.map((t, i) => ({
@@ -348,11 +356,6 @@ export const TranslatorPage: React.FC = () => {
   };
 
   const handleSaveProject = async () => {
-    if (!user) {
-      pushToast('info', 'Sign in to save translations.');
-      navigate('/auth');
-      return;
-    }
     if (!sourceCode.trim() || !translatedCode.trim()) {
       pushToast('error', 'Translate code before saving.');
       return;
@@ -360,7 +363,7 @@ export const TranslatorPage: React.FC = () => {
     setSaving(true);
     try {
       const title = `${getLanguageName(effectiveSourceLang)} → ${getLanguageName(targetLang)} (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
-      await api.saveTranslation({
+      saveLocalTranslation({
         title,
         sourceLanguage: effectiveSourceLang,
         targetLanguage: targetLang,
@@ -375,9 +378,9 @@ export const TranslatorPage: React.FC = () => {
         sourceOutput: compareResult?.results[0]?.sourceRun.stdout,
         targetOutput: compareResult?.results[0]?.targetRun.stdout,
       });
-      pushToast('success', 'Saved to history.');
-    } catch (err) {
-      pushToast('error', err instanceof Error ? err.message : 'Save failed.');
+      pushToast('success', 'Saved to local history.');
+    } catch {
+      pushToast('error', 'Could not save to browser storage.');
     } finally {
       setSaving(false);
     }

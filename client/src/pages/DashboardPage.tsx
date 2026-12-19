@@ -1,100 +1,44 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, Trash2, ArrowUpRight, Plus, Loader2 } from 'lucide-react';
+import { Search, Trash2, ArrowUpRight, Plus } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
-import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
 import { LANGUAGES, getLanguageName } from '../data/languages';
+import {
+  computeLocalStats,
+  deleteLocalTranslation,
+  filterLocalHistory,
+} from '../utils/localHistory';
 import type { TranslationRecord, TranslationStats } from '../types';
 
 export const DashboardPage: React.FC = () => {
-  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [translations, setTranslations] = useState<TranslationRecord[]>([]);
   const [stats, setStats] = useState<TranslationStats | null>(null);
-  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
   const [targetFilter, setTargetFilter] = useState('');
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [listRes, statsRes] = await Promise.all([
-        api.listTranslations({
-          search: search || undefined,
-          sourceLanguage: sourceFilter || undefined,
-          targetLanguage: targetFilter || undefined,
-        }),
-        api.getStats(),
-      ]);
-      setTranslations(listRes.translations);
-      setStats(statsRes);
-    } catch {
-      // Keep UI responsive
-    } finally {
-      setLoading(false);
-    }
-  }, [user, search, sourceFilter, targetFilter]);
+  const loadData = useCallback(() => {
+    setTranslations(
+      filterLocalHistory({
+        search: search || undefined,
+        sourceLanguage: sourceFilter || undefined,
+        targetLanguage: targetFilter || undefined,
+      })
+    );
+    setStats(computeLocalStats());
+  }, [search, sourceFilter, targetFilter]);
 
   useEffect(() => {
-    const timer = setTimeout(loadData, 200);
-    return () => clearTimeout(timer);
+    loadData();
   }, [loadData]);
 
-  const handleDelete = async (id: string) => {
-    try {
-      await api.deleteTranslation(id);
-      setTranslations((prev) => prev.filter((t) => t.id !== id));
-      api.getStats().then(setStats).catch(() => {});
-    } catch {
-      // Ignore
-    }
+  const handleDelete = (id: string) => {
+    deleteLocalTranslation(id);
+    loadData();
   };
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex flex-col bg-[#FAFAFA] dark:bg-[#111111]">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-4 h-4 animate-spin text-[#FF7849]" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="min-h-screen flex flex-col bg-[#FAFAFA] dark:bg-[#111111] text-[#141414] dark:text-[#F5F5F5]">
-        <Navbar />
-        <main className="flex-1 flex items-center justify-center px-6 py-20">
-          <div className="w-full max-w-md rounded-[6px] border border-[#E2E2E2] dark:border-[#303030] bg-[#FFFFFF] dark:bg-[#161616] p-7 space-y-4">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#FF7849]">
-              Auth Required
-            </span>
-            <h1 className="text-xl font-semibold tracking-[-0.02em]">
-              Sign in to access history
-            </h1>
-            <p className="text-[13px] text-[#666666] dark:text-[#929292] leading-relaxed">
-              Saved translation projects, language usage stats, and verification records are scoped to your account.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Link to="/auth" className="px-4 py-2 rounded-[4px] text-[12.5px] ide-btn-primary">
-                Sign in / Create account
-              </Link>
-              <Link to="/translate" className="px-4 py-2 rounded-[4px] text-[12.5px] font-medium ide-btn-secondary">
-                Open Workspace
-              </Link>
-            </div>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
 
   const maxUsage = stats?.languageUsage[0]?.count || 1;
 
@@ -106,16 +50,19 @@ export const DashboardPage: React.FC = () => {
         {/* Page Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#FF7849]">
-              Dashboard
+            <span className="font-mono text-[10.5px] tracking-[0.06em] text-[#FF7849]">
+              local history
             </span>
             <h1 className="text-2xl font-semibold tracking-[-0.025em]">
-              {user.name}’s translation history
+              Saved translations
             </h1>
+            <p className="text-[12.5px] text-[#666666] dark:text-[#929292]">
+              Stored locally in your browser. No account required.
+            </p>
           </div>
           <Link
             to="/translate"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] text-[12px] ide-btn-primary"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] font-mono text-[12px] ide-btn-primary"
           >
             <Plus className="w-3.5 h-3.5" />
             New Translation
@@ -140,9 +87,9 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="p-4 flex items-baseline justify-between">
             <span className="font-mono text-[11px] uppercase tracking-wider text-[#666666] dark:text-[#929292]">
-              Saved
+              Stored
             </span>
-            <span className="font-mono text-2xl font-semibold">{stats?.savedProjects ?? 0}</span>
+            <span className="font-mono text-2xl font-semibold">local</span>
           </div>
         </div>
 
@@ -191,7 +138,7 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-[6px] border border-[#E2E2E2] dark:border-[#303030] bg-[#FFFFFF] dark:bg-[#161616] overflow-hidden">
           <div className="px-4 py-3 border-b border-[#E2E2E2] dark:border-[#303030] bg-[#F4F4F4] dark:bg-[#141414] flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#666666] dark:text-[#929292]">
-              Saved Projects ({translations.length})
+              Entries ({translations.length})
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -228,19 +175,15 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {loading ? (
-            <div className="py-12 flex justify-center">
-              <Loader2 className="w-4 h-4 animate-spin text-[#FF7849]" />
-            </div>
-          ) : translations.length === 0 ? (
+          {translations.length === 0 ? (
             <div className="py-14 px-6 text-center space-y-2">
-              <p className="text-[13px] font-medium">No matching translations</p>
+              <p className="text-[13px] font-medium">No saved translations yet</p>
               <p className="text-[12px] text-[#666666] dark:text-[#929292]">
-                Save a translation from the workspace to see it indexed here.
+                Translate code or click Save in the workspace — it saves directly to this browser.
               </p>
               <Link
                 to="/translate"
-                className="inline-block mt-2 px-3.5 py-1.5 rounded-[4px] text-[12px] ide-btn-primary"
+                className="inline-block mt-2 px-3.5 py-1.5 rounded-[4px] font-mono text-[12px] ide-btn-primary"
               >
                 Open Workspace
               </Link>

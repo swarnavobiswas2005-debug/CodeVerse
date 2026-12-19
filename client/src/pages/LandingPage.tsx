@@ -768,17 +768,17 @@ export const LandingPage: React.FC = () => {
             <div className="space-y-1">
               <h2 className="text-lg font-semibold tracking-[-0.02em]">Try it on real code.</h2>
               <p className="text-[12.5px] text-[#666666] dark:text-[#929292]">
-                No login needed to run the editor, analyze code, or export files. Sign in only to keep history.
+                No account or setup. History stays locally in your browser.
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
-              <Link to="/auth" className="px-3.5 py-2 rounded-[4px] text-[12.5px] font-medium ide-btn-secondary">
-                Create Account
+              <Link to="/dashboard" className="px-3.5 py-2 rounded-[4px] font-mono text-[12px] font-medium ide-btn-secondary">
+                View History
               </Link>
               <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}>
                 <Link
                   to="/translate"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[4px] text-[12.5px] ide-btn-primary group"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[4px] font-mono text-[12px] ide-btn-primary group"
                 >
                   Open Workspace
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
